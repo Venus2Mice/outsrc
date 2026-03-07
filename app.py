@@ -19,14 +19,44 @@ st.set_page_config(page_title="SmartDoc AI", layout="wide")
 # --- CSS Custom ---
 st.markdown("""
 <style>
-    .main { background-color: #F8F9FA; }
-    .stSidebar { background-color: #2C2F33; color: white; }
-    .user-msg { background-color: #E3F2FD; padding: 10px; border-radius: 10px; margin-bottom: 5px; }
-    .ai-msg { background-color: #F1F1F1; padding: 10px; border-radius: 10px; margin-bottom: 5px; border-left: 5px solid #007BFF; }
-    .source-box { background-color: #FFFFFF; padding: 10px; border: 1px dashed #007BFF; border-radius: 5px; margin-top: 5px; font-size: 0.9em; }
-    .info-box { background-color: #E9ECEF; padding: 15px; border-radius: 10px; border: 1px solid #CED4DA; margin-bottom: 20px; }
-    .file-tag { background-color: #007BFF; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; margin-right: 5px; }
-    .log-entry { color: #666; font-size: 0.85em; font-style: italic; margin-left: 10px; }
+    /* Clean Light Theme */
+    .stApp { background-color: #F9FAFB; }
+    .stSidebar { background-color: #F3F4F6 !important; }
+    
+    .response-box { 
+        background-color: #EFF6FF; 
+        padding: 24px; 
+        border-radius: 12px; 
+        border-left: 4px solid #3B82F6; 
+        margin-top: 10px; 
+        margin-bottom: 20px;
+        color: #1F2937;
+        font-size: 15px;
+        line-height: 1.6;
+    }
+    .response-title {
+        color: #6B7280;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+    .user-question {
+        font-size: 16px;
+        font-weight: 600;
+        color: #111827;
+        margin-top: 20px;
+        margin-bottom: 10px;
+    }
+    .source-box { 
+        background-color: #FFFFFF; 
+        padding: 12px; 
+        border: 1px solid #E5E7EB; 
+        border-radius: 8px; 
+        margin-top: 8px; 
+        font-size: 0.85em; 
+        color: #4B5563;
+    }
+    .log-entry { color: #9CA3AF; font-size: 0.8em; font-style: italic; margin-left: 10px; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -53,48 +83,60 @@ if "chunk_info" not in st.session_state:
 
 # --- Giao diện Sidebar ---
 with st.sidebar:
-    st.title("⚙️ Cấu hình hệ thống")
-    st.info("SmartDoc AI - Advanced RAG")
+    st.markdown("<h1 style='color: #3B82F6; font-size: 28px; margin-bottom: 30px;'>Settings</h1>", unsafe_allow_html=True)
     
-    # Kiểm tra Ollama (Mới)
-    ollama_ok = False
-    if hasattr(rag_engine.llm, 'is_available'):
-        ollama_ok = rag_engine.llm.is_available()
+    st.markdown("<div style='font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;'>Embedding Model:</div>", unsafe_allow_html=True)
+    st.markdown("""
+    <ul style='font-size: 13px; color: #6B7280; padding-left: 20px; margin-bottom: 24px;'>
+        <li>Model: <code style='color:#EF4444; background:#FEE2E2; padding:2px 4px; border-radius:4px;'>paraphrase-multilingual-mpnet-base-v2</code></li>
+        <li>Dimension: 768</li>
+        <li>Languages: 50+<br>(Vietnamese, English, Chinese, etc.)</li>
+    </ul>
+    """, unsafe_allow_html=True)
     
-    if not ollama_ok:
-        st.error("⚠️ Ollama chưa chạy!")
-        st.caption("Hãy mở Ollama và đảm bảo model `qwen3.5:4b` đã được tải về.")
-    else:
-        st.success("✅ Ollama đang hoạt động")
+    st.markdown("<div style='font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;'>Vector Database:</div>", unsafe_allow_html=True)
+    st.markdown("""
+    <ul style='font-size: 13px; color: #6B7280; padding-left: 20px; margin-bottom: 24px;'>
+        <li>FAISS (Facebook AI<br>Similarity Search)</li>
+        <li>Search Type: Similarity<br>Search (Top-3)</li>
+    </ul>
+    """, unsafe_allow_html=True)
     
-    # Advanced Options (Câu hỏi 10)
-    st.subheader("🛡️ Quality Control")
-    use_self_rag = st.toggle("Bật Self-RAG (Self-Correction)", value=True, help="AI tự đánh giá độ liên quan và kiểm tra hallucination")
-    use_rerank = st.toggle("Bật Re-ranking", value=True)
+    st.markdown("<div style='font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;'>LLM Model:</div>", unsafe_allow_html=True)
+    st.markdown("""
+    <ul style='font-size: 13px; color: #6B7280; padding-left: 20px; margin-bottom: 30px;'>
+        <li>Qwen3.5:4b (via Ollama)</li>
+        <li>Optimized for<br>Vietnamese</li>
+    </ul>
+    """, unsafe_allow_html=True)
 
-    # Chunk Strategy
-    st.subheader("✂️ Chunk Strategy")
-    chunk_size = st.slider("Chunk Size", 500, 2000, Config.CHUNK_SIZE)
-    chunk_overlap = st.slider("Chunk Overlap", 50, 500, Config.CHUNK_OVERLAP)
-    
-    if st.session_state.processed_files:
-        if st.button("🔄 Xử lý lại toàn bộ", use_container_width=True):
-            file_info_list = [{'path': os.path.join(Config.DATA_DIR, name), 'name': name} for name in st.session_state.processed_files]
-            with st.spinner("Đang cập nhật..."):
-                result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
-                st.session_state.chunk_info = {"total": result["total_chunks"]}
-            st.rerun()
-
-    st.divider()
-    
-    # Quản lý dữ liệu
-    st.subheader("🧹 Quản lý dữ liệu")
-    if st.button("🗑️ Xóa lịch sử chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
+    with st.expander("Advanced Configuration", expanded=False):
+        ollama_ok = False
+        if hasattr(rag_engine.llm, 'is_available'):
+            ollama_ok = rag_engine.llm.is_available()
+        if not ollama_ok:
+            st.error("⚠️ Ollama chưa chạy!")
+        else:
+            st.success("✅ Ollama OK")
+            
+        use_self_rag = st.toggle("Self-RAG (Correction)", value=True)
+        use_rerank = st.toggle("Re-ranking", value=True)
+        chunk_size = st.slider("Chunk Size", 500, 2000, Config.CHUNK_SIZE)
+        chunk_overlap = st.slider("Chunk Overlap", 50, 500, Config.CHUNK_OVERLAP)
         
-    if st.button("📁 Reset hệ thống", use_container_width=True):
-        if st.checkbox("Xác nhận reset"):
+        if st.session_state.processed_files:
+            if st.button("🔄 Reload Data", use_container_width=True):
+                file_info_list = [{'path': os.path.join(Config.DATA_DIR, name), 'name': name} for name in st.session_state.processed_files]
+                with st.spinner("Processing..."):
+                    result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
+                    st.session_state.chunk_info = {"total": result["total_chunks"]}
+                st.rerun()
+
+        if st.button("🗑️ Clear Chat", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+            
+        if st.button("📁 Hard Reset", use_container_width=True):
             rag_engine.clear_all()
             st.session_state.processed_files = []
             st.session_state.chunk_info = {}
@@ -104,10 +146,9 @@ with st.sidebar:
             st.rerun()
 
 # --- Giao diện chính ---
-st.title("📄 SmartDoc AI - Advanced Q&A System")
-
 if not st.session_state.processed_files:
-    uploaded_files = st.file_uploader("Tải lên tài liệu", type=["pdf", "docx"], accept_multiple_files=True)
+    st.markdown("<h2 style='color: #374151; font-weight: 600;'>Document Processing...</h2>", unsafe_allow_html=True)
+    uploaded_files = st.file_uploader("Upload PDF/DOCX to create embeddings and vector database", type=["pdf", "docx"], accept_multiple_files=True)
     if uploaded_files:
         file_info_list = []
         for uploaded_file in uploaded_files:
@@ -116,68 +157,28 @@ if not st.session_state.processed_files:
                 f.write(uploaded_file.getbuffer())
             file_info_list.append({'path': file_path, 'name': uploaded_file.name})
         
-        with st.spinner(f"Đang nạp {len(uploaded_files)} tài liệu..."):
+        with st.spinner(f"Creating embeddings and vector database..."):
             result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
             st.session_state.processed_files = [f['name'] for f in file_info_list]
             st.session_state.chunk_info = {"total": result["total_chunks"]}
         st.rerun()
 else:
     info = st.session_state.chunk_info
-    files_str = " ".join([f'<span class="file-tag">📄 {f}</span>' for f in st.session_state.processed_files])
-    st.markdown(f"""
-    <div class="info-box">
-        📚 <b>Thư viện:</b> {files_str}<br>
-        📊 <b>Thống kê:</b> {info.get('total')} chunks | {len(st.session_state.processed_files)} files
-    </div>
-    """, unsafe_allow_html=True)
+    st.info(f"**Creating embeddings and vector database...**\n\nVector database created with {info.get('total', 0)} embeddings!")
     
-    st.divider()
-
-    # Hiển thị hội thoại
-    for msg in st.session_state.messages:
-        if msg["role"] == "user":
-            st.markdown(f'<div class="user-msg"><b>👤 Bạn:</b><br>{msg["content"]}</div>', unsafe_allow_html=True)
-        else:
-            # Hiển thị Answer + Confidence Score (Câu hỏi 10)
-            score = msg.get("confidence_score", 0.0)
-            score_color = "green" if score > 0.7 else "orange" if score > 0.4 else "red"
-            
-            st.markdown(f"""
-            <div class="ai-msg">
-                <b>🤖 AI:</b> <span style="color:{score_color}; font-size:0.8em;">(Độ tin cậy: {score*100:.0f}%)</span><br>
-                {msg["content"]}
-            </div>
-            """, unsafe_allow_html=True)
-            
-            # Hiển thị Self-RAG Logs (Câu hỏi 10)
-            if "logs" in msg and msg["logs"]:
-                with st.expander("🛠️ Nhật ký tự đánh giá của AI"):
-                    for log in msg["logs"]:
-                        st.markdown(f'<p class="log-entry">{log}</p>', unsafe_allow_html=True)
-            
-            # Hiển thị trích dẫn
-            if "sources" in msg and msg["sources"]:
-                with st.expander("🔍 Xem nguồn trích dẫn"):
-                    for i, doc in enumerate(msg["sources"]):
-                        st.markdown(f"""
-                        <div class="source-box">
-                            <b>Nguồn {i+1}: {doc.metadata.get('source_file')}</b> (Trang: {doc.metadata.get('page')})<br>
-                            <i>"{doc.page_content}"</i>
-                        </div>
-                        """, unsafe_allow_html=True)
+    st.markdown("<h3 style='color: #6B7280; margin-top: 30px; margin-bottom: 20px; font-weight: 600;'>Ask Your Question</h3>", unsafe_allow_html=True)
 
     with st.form(key="chat_form", clear_on_submit=True):
-        user_query = st.text_input("💬 Nhập câu hỏi:")
+        user_query = st.text_input("Type your question here:", placeholder="trang câu chuyện này chú bị vấn đề gì|")
         submit_button = st.form_submit_button(label="Gửi")
         
         if submit_button and user_query:
             if not ollama_ok:
                 st.error("Không thể xử lý câu hỏi vì Ollama chưa được khởi chạy.")
             else:
-                current_history = st.session_state.messages.copy()
                 st.session_state.messages.append({"role": "user", "content": user_query})
-                with st.spinner("Đang thực hiện Self-RAG..."):
-                    result = rag_engine.query(user_query, current_history, use_rerank=use_rerank, use_self_rag=use_self_rag)
+                with st.spinner("Processing query..."):
+                    result = rag_engine.query(user_query, st.session_state.messages[:-1], use_rerank=use_rerank, use_self_rag=use_self_rag)
                     st.session_state.messages.append({
                         "role": "assistant", 
                         "content": result["answer"],
@@ -187,5 +188,36 @@ else:
                     })
                 st.rerun()
 
-if not st.session_state.processed_files:
-    st.warning("Vui lòng tải lên tài liệu để bắt đầu.")
+    # Hiển thị hội thoại
+    history_pairs = []
+    for i in range(0, len(st.session_state.messages), 2):
+        u_msg = st.session_state.messages[i]
+        a_msg = st.session_state.messages[i+1] if i+1 < len(st.session_state.messages) else None
+        history_pairs.append((u_msg, a_msg))
+        
+    for user_msg, ai_msg in reversed(history_pairs):
+        st.markdown(f'<div class="user-question">{user_msg["content"]}</div>', unsafe_allow_html=True)
+        if ai_msg:
+            # Source
+            if "sources" in ai_msg and ai_msg["sources"]:
+                with st.expander("> View Retrieved Context"):
+                    for i, doc in enumerate(ai_msg["sources"]):
+                        st.markdown(f"""
+                        <div class="source-box">
+                            <b>Source {i+1}: {doc.metadata.get('source_file')}</b> (Page: {doc.metadata.get('page')})<br>
+                            <i>"{doc.page_content}"</i>
+                        </div>
+                        """, unsafe_allow_html=True)
+            # Logs
+            if "logs" in ai_msg and ai_msg["logs"]:
+                with st.expander("> View AI Reasoning Logs"):
+                    for log in ai_msg["logs"]:
+                        st.markdown(f'<p class="log-entry">{log}</p>', unsafe_allow_html=True)
+                        
+            # Box Response (màu xanh rẽ)
+            st.markdown(f"""
+            <div class="response-box">
+                <div class="response-title">Response</div>
+                {ai_msg["content"]}
+            </div>
+            """, unsafe_allow_html=True)
