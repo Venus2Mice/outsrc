@@ -105,7 +105,7 @@ with st.sidebar:
     st.markdown("<div style='font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;'>LLM Model:</div>", unsafe_allow_html=True)
     st.markdown("""
     <ul style='font-size: 13px; color: #6B7280; padding-left: 20px; margin-bottom: 30px;'>
-        <li>gpt-oss:120b-cloud (via Ollama)</li>
+        <li>qwen3.5:397b-cloud (via Ollama)</li>
         <li>Optimized for<br>Vietnamese</li>
     </ul>
     """, unsafe_allow_html=True)
@@ -140,13 +140,16 @@ with st.sidebar:
             st.rerun()
             
         if st.button("📁 Hard Reset", use_container_width=True):
-            rag_engine.clear_all()
-            st.session_state.processed_files = []
-            st.session_state.chunk_info = {}
-            if os.path.exists(Config.DATA_DIR):
-                shutil.rmtree(Config.DATA_DIR)
+            try:
+                rag_engine.clear_all()
+                st.session_state.processed_files = []
+                st.session_state.chunk_info = {}
+                if os.path.exists(Config.DATA_DIR):
+                    shutil.rmtree(Config.DATA_DIR, ignore_errors=True)
                 Config.ensure_dirs()
-            st.rerun()
+                st.rerun()
+            except Exception as e:
+                st.error(f"Đã có lỗi khi dọn dẹp hệ thống: {str(e)}")
 
 # --- Giao diện chính ---
 if not st.session_state.processed_files:

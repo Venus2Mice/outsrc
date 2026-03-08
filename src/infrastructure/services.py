@@ -90,7 +90,11 @@ class FAISSVectorStore(IVectorStore):
     def retrieve(self, query: str, k: int = Config.K_RETRIEVAL) -> List[Any]:
         if not self.ensemble_retriever:
             raise ValueError("Hybrid search retriever not initialized.")
-        return self.ensemble_retriever.invoke(query)
+        try:
+            return self.ensemble_retriever.invoke(query)
+        except Exception as e:
+            print(f"Lỗi truy vấn Vector Store: {str(e)}")
+            return []
 
     def clear(self) -> None:
         self.vector_store = None
@@ -104,7 +108,7 @@ class OllamaLLM(ILLM):
         try:
             return self.llm.invoke(prompt)
         except Exception as e:
-            return f"Lỗi kết nối Ollama: {str(e)}. Vui lòng kiểm tra xem Ollama đã được khởi chạy chưa."
+            raise RuntimeError(f"Lỗi giao tiếp với Ollama LLM: {str(e)}. Vui lòng kiểm tra tiến trình Ollama.")
 
     def is_available(self) -> bool:
         try:
@@ -136,11 +140,15 @@ class CrossEncoderReRanker:
         if not documents:
             return []
             
-        pairs = [[query, doc.page_content] for doc in documents]
-        scores = self.model.predict(pairs)
-        
-        for i, doc in enumerate(documents):
-            doc.metadata["re_rank_score"] = float(scores[i])
+        try:
+            pairs = [[query, doc.page_content] for doc in documents]
+            scores = self.model.predict(pairs)
             
-        reranked_docs = sorted(documents, key=lambda x: x.metadata["re_rank_score"], reverse=True)
-        return reranked_docs[:top_k]
+            for i, doc in enumerate(documents):
+                doc.metadata["re_rank_score"] = float(scores[i])
+                
+            reranked_docs = sorted(documents, key=lambda x: x.metadata["re_rank_score"], reverse=True)
+            return reranked_docs[:top_k]
+        except Exception as e:
+            print(f"Lỗi Re-ranking: {str(e)}. Trả về tài liệu gốc.")
+            return documents[:top_k]

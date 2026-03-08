@@ -2,7 +2,7 @@ import os
 
 class Config:
     EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
-    LLM_MODEL_NAME = "gpt-oss:120b-cloud"
+    LLM_MODEL_NAME = "qwen3.5:397b-cloud"
     DATA_DIR = "data"
     
     # RAG Settings (Default)

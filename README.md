@@ -13,9 +13,9 @@ Hệ thống RAG (Retrieval-Augmented Generation) thông minh giúp hỏi đáp 
 
 ### 1. Cài đặt Ollama và Model
 - Tải Ollama tại: [https://ollama.ai](https://ollama.ai)
-- Pull mô hình gpt-oss:120b-cloud:
+- Pull mô hình qwen3.5:397b-cloud:
 ```bash
-ollama pull gpt-oss:120b-cloud
+ollama pull qwen3.5:397b-cloud
 ```
 
 ### 2. Cài đặt môi trường Python
