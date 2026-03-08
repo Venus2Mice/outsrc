@@ -15,7 +15,7 @@ Tôi sẽ phân tích yêu cầu của dự án **SmartDoc AI - Intelligent Docu
 - **AI Framework:** LangChain 0.3.16
 - **Vector DB:** FAISS 1.9.0
 - **Embedding:** `paraphrase-multilingual-mpnet-base-v2` (768 chiều, hỗ trợ 50+ ngôn ngữ kể cả tiếng Việt)
-- **LLM:** Qwen3.5:4b qua Ollama (chạy local)
+- **LLM:** gpt-oss:120b-cloud qua Ollama (chạy local)
 - **Document Loader:** PDFPlumberLoader
 
 **Pipeline hoạt động:**

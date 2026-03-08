@@ -105,7 +105,7 @@ with st.sidebar:
     st.markdown("<div style='font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;'>LLM Model:</div>", unsafe_allow_html=True)
     st.markdown("""
     <ul style='font-size: 13px; color: #6B7280; padding-left: 20px; margin-bottom: 30px;'>
-        <li>Qwen3.5:4b (via Ollama)</li>
+        <li>gpt-oss:120b-cloud (via Ollama)</li>
         <li>Optimized for<br>Vietnamese</li>
     </ul>
     """, unsafe_allow_html=True)
@@ -128,9 +128,12 @@ with st.sidebar:
             if st.button("🔄 Reload Data", use_container_width=True):
                 file_info_list = [{'path': os.path.join(Config.DATA_DIR, name), 'name': name} for name in st.session_state.processed_files]
                 with st.spinner("Processing..."):
-                    result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
-                    st.session_state.chunk_info = {"total": result["total_chunks"]}
-                st.rerun()
+                    try:
+                        result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
+                        st.session_state.chunk_info = {"total": result["total_chunks"]}
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Lỗi khi reload dữ liệu: {str(e)}")
 
         if st.button("🗑️ Clear Chat", use_container_width=True):
             st.session_state.messages = []
@@ -151,17 +154,27 @@ if not st.session_state.processed_files:
     uploaded_files = st.file_uploader("Upload PDF/DOCX to create embeddings and vector database", type=["pdf", "docx"], accept_multiple_files=True)
     if uploaded_files:
         file_info_list = []
+        has_error = False
         for uploaded_file in uploaded_files:
             file_path = os.path.join(Config.DATA_DIR, uploaded_file.name)
-            with open(file_path, "wb") as f:
-                f.write(uploaded_file.getbuffer())
-            file_info_list.append({'path': file_path, 'name': uploaded_file.name})
+            try:
+                with open(file_path, "wb") as f:
+                    f.write(uploaded_file.getbuffer())
+                file_info_list.append({'path': file_path, 'name': uploaded_file.name})
+            except Exception as e:
+                st.error(f"Lỗi khi lưu file {uploaded_file.name}: {str(e)}")
+                has_error = True
         
-        with st.spinner(f"Creating embeddings and vector database..."):
-            result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
-            st.session_state.processed_files = [f['name'] for f in file_info_list]
-            st.session_state.chunk_info = {"total": result["total_chunks"]}
-        st.rerun()
+        if file_info_list:
+            with st.spinner(f"Creating embeddings and vector database..."):
+                try:
+                    result = rag_engine.ingest_documents(file_info_list, chunk_size, chunk_overlap)
+                    st.session_state.processed_files = [f['name'] for f in file_info_list]
+                    st.session_state.chunk_info = {"total": result["total_chunks"]}
+                    if not has_error:
+                        st.rerun()
+                except Exception as e:
+                    st.error(f"Lỗi khi tạo vector database: {str(e)}")
 else:
     info = st.session_state.chunk_info
     st.info(f"**Creating embeddings and vector database...**\n\nVector database created with {info.get('total', 0)} embeddings!")
@@ -169,7 +182,7 @@ else:
     st.markdown("<h3 style='color: #6B7280; margin-top: 30px; margin-bottom: 20px; font-weight: 600;'>Ask Your Question</h3>", unsafe_allow_html=True)
 
     with st.form(key="chat_form", clear_on_submit=True):
-        user_query = st.text_input("Type your question here:", placeholder="trang câu chuyện này chú bị vấn đề gì|")
+        user_query = st.text_input("Type your question here:", placeholder="q:xin chào người đẹp")
         submit_button = st.form_submit_button(label="Gửi")
         
         if submit_button and user_query:
@@ -178,15 +191,19 @@ else:
             else:
                 st.session_state.messages.append({"role": "user", "content": user_query})
                 with st.spinner("Processing query..."):
-                    result = rag_engine.query(user_query, st.session_state.messages[:-1], use_rerank=use_rerank, use_self_rag=use_self_rag)
-                    st.session_state.messages.append({
-                        "role": "assistant", 
-                        "content": result["answer"],
-                        "sources": result["sources"],
-                        "confidence_score": result.get("confidence_score", 0.0),
-                        "logs": result.get("logs", [])
-                    })
-                st.rerun()
+                    try:
+                        result = rag_engine.query(user_query, st.session_state.messages[:-1], use_rerank=use_rerank, use_self_rag=use_self_rag)
+                        st.session_state.messages.append({
+                            "role": "assistant", 
+                            "content": result["answer"],
+                            "sources": result["sources"],
+                            "confidence_score": result.get("confidence_score", 0.0),
+                            "logs": result.get("logs", [])
+                        })
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Đã xảy ra lỗi trong quá trình xử lý câu hỏi: {str(e)}")
+                        st.session_state.messages.pop()
 
     # Hiển thị hội thoại
     history_pairs = []

@@ -12,16 +12,18 @@ from langchain_community.llms import Ollama
 from sentence_transformers import CrossEncoder
 from src.core.interfaces import IDocumentLoader, ITextSplitter, IVectorStore, ILLM
 from src.core.config import Config
+from typing import Optional
+from langchain_core.callbacks import CallbackManagerForRetrieverRun
 
 class EnsembleRetriever(BaseRetriever):
-    retrievers: list
-    weights: list = None
+    retrievers: List[BaseRetriever]
+    weights: Optional[List[float]] = None
 
-    def _get_relevant_documents(self, query: str) -> List[Document]:
+    def _get_relevant_documents(self, query: str, *, run_manager: CallbackManagerForRetrieverRun) -> List[Document]:
         results = {}
         for i, retriever in enumerate(self.retrievers):
             w = self.weights[i] if self.weights else 1.0
-            for doc in retriever.get_relevant_documents(query):
+            for doc in retriever.invoke(query):
                 key = doc.page_content
                 if key not in results:
                     results[key] = (doc, 0)
@@ -49,8 +51,13 @@ class UniversalLoader(IDocumentLoader):
     def load(self, file_path: str) -> List[Any]:
         ext = os.path.splitext(file_path)[1].lower()
         if ext not in self._loaders:
-            raise ValueError(f"Định dạng file {ext} chưa được hỗ trợ.")
-        return self._loaders[ext].load(file_path)
+            print(f"Bỏ qua file {file_path}: Định dạng {ext} chưa được hỗ trợ.")
+            return []
+        try:
+            return self._loaders[ext].load(file_path)
+        except Exception as e:
+            print(f"Lỗi khi đọc file {file_path}: {str(e)}")
+            return []
 
 class LangChainSplitter(ITextSplitter):
     def split(self, documents: List[Any], chunk_size: int, chunk_overlap: int) -> List[Any]:
@@ -105,7 +112,7 @@ class OllamaLLM(ILLM):
             import requests
             response = requests.get("http://localhost:11434/api/tags", timeout=2)
             return response.status_code == 200
-        except:
+        except Exception:
             return False
 
 class EmbeddingManager:

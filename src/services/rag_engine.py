@@ -19,17 +19,25 @@ class RAGEngine:
 
     def ingest_documents(self, file_info_list: List[dict], chunk_size: int, chunk_overlap: int) -> dict:
         all_chunks = []
+        successful_files = 0
         for file_info in file_info_list:
-            documents = self.loader.load(file_info['path'])
-            for doc in documents:
-                doc.metadata["source_file"] = file_info['name']
-                doc.metadata["page"] = doc.metadata.get("page", "N/A")
-            
-            chunks = self.splitter.split(documents, chunk_size, chunk_overlap)
-            all_chunks.extend(chunks)
+            try:
+                documents = self.loader.load(file_info['path'])
+                if not documents:
+                    continue
+                for doc in documents:
+                    doc.metadata["source_file"] = file_info['name']
+                    doc.metadata["page"] = doc.metadata.get("page", "N/A")
+                
+                chunks = self.splitter.split(documents, chunk_size, chunk_overlap)
+                all_chunks.extend(chunks)
+                successful_files += 1
+            except Exception as e:
+                print(f"Lỗi khi xử lý file {file_info['name']}: {str(e)}")
         
-        self.vector_store.create(all_chunks, self.embeddings)
-        return {"total_chunks": len(all_chunks), "file_count": len(file_info_list)}
+        if all_chunks:
+            self.vector_store.create(all_chunks, self.embeddings)
+        return {"total_chunks": len(all_chunks), "file_count": successful_files}
 
     def clear_all(self):
         self.vector_store.clear()
@@ -101,7 +109,7 @@ Diem so: """
         res = self.llm.generate(prompt)
         try:
             score = float(re.search(r'\d+', res).group()) / 10.0
-        except:
+        except Exception:
             score = 0.5
         return documents, score
 
@@ -119,7 +127,7 @@ Diem so: """
         res = self.llm.generate(prompt)
         try:
             score = float(re.search(r'\d+', res).group()) / 10.0
-        except:
+        except Exception:
             score = 0.5
         return score
 
