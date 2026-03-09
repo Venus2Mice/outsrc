@@ -14,7 +14,7 @@ from src.services.rag_engine import RAGEngine
 
 # --- Khởi tạo cấu hình ---
 Config.ensure_dirs()
-st.set_page_config(page_title="SmartDoc AI", layout="wide")
+st.set_page_config(page_title="Yahallo AI", layout="wide")
 
 # --- CSS Custom ---
 st.markdown("""

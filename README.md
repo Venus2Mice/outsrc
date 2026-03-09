@@ -1,4 +1,4 @@
-# SmartDoc AI - Intelligent Document Q&A System
+# Yahallo AI - Intelligent Document Q&A System
 
 Hệ thống RAG (Retrieval-Augmented Generation) thông minh giúp hỏi đáp nội dung tài liệu PDF bằng tiếng Việt và tiếng Anh, sử dụng mô hình LLM Qwen2.5 chạy hoàn toàn local.
 

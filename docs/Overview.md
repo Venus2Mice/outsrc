@@ -1,4 +1,4 @@
-Tôi sẽ phân tích yêu cầu của dự án **SmartDoc AI - Intelligent Document Q&A System** từ tài liệu này.
+Tôi sẽ phân tích yêu cầu của dự án **Yahallo AI - Intelligent Document Q&A System** từ tài liệu này.
 
 ---
 
